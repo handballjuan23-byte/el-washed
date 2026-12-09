@@ -1,0 +1,885 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>El Washed Online - Multijugador</title>
+<style>
+  :root {
+    --bg-mesa: #1b4d3e;
+    --bg-oscuro: #0f2b23;
+    --dorado: #e5c158;
+    --crema: #f8f5e6;
+    --rojo: #c0392b;
+    --verde: #27ae60;
+  }
+
+  * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+
+  body {
+    margin: 0;
+    background: radial-gradient(circle, var(--bg-mesa) 0%, var(--bg-oscuro) 100%);
+    color: var(--crema);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 15px;
+  }
+
+  header {
+    width: 100%;
+    max-width: 1050px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 15px;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  h1 {
+    margin: 0;
+    color: var(--dorado);
+    text-transform: uppercase;
+    letter-spacing: 3px;
+    text-shadow: 2px 2px 4px rgba(0,0,0,0.6);
+    font-size: 1.8rem;
+  }
+
+  .top-controls { display: flex; gap: 8px; align-items: center; }
+
+  .btn {
+    background: var(--dorado);
+    color: #111;
+    border: none;
+    padding: 9px 16px;
+    border-radius: 8px;
+    font-weight: bold;
+    cursor: pointer;
+    font-size: 0.9rem;
+    transition: transform 0.1s, background 0.2s;
+  }
+  .btn:hover { background: #fff; transform: scale(1.03); }
+  .btn-sec { background: rgba(255,255,255,0.15); color: var(--crema); border: 1px solid rgba(255,255,255,0.25); }
+  .btn-sec:hover { background: rgba(255,255,255,0.25); color: #fff; }
+  .btn-danger { background: var(--rojo); color: #fff; }
+
+  .main-layout {
+    display: flex;
+    gap: 20px;
+    width: 100%;
+    max-width: 1050px;
+    align-items: flex-start;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .game-column {
+    flex: 1;
+    min-width: 320px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .sidebar {
+    width: 280px;
+    background: rgba(0, 0, 0, 0.45);
+    border: 1px solid rgba(229, 193, 88, 0.4);
+    border-radius: 14px;
+    padding: 15px;
+  }
+
+  .sidebar h3 {
+    margin: 0 0 10px 0;
+    color: var(--dorado);
+    font-size: 1.05rem;
+    border-bottom: 1px solid rgba(255,255,255,0.15);
+    padding-bottom: 6px;
+  }
+
+  .rank-item {
+    display: flex;
+    justify-content: space-between;
+    padding: 6px 0;
+    font-size: 0.88rem;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+  }
+
+  .card-box {
+    background: rgba(0, 0, 0, 0.5);
+    border: 1px solid var(--dorado);
+    border-radius: 16px;
+    padding: 25px;
+    width: 100%;
+    max-width: 480px;
+    text-align: center;
+    box-shadow: 0 8px 25px rgba(0,0,0,0.4);
+  }
+
+  input {
+    width: 100%;
+    padding: 12px;
+    border-radius: 8px;
+    border: 1px solid var(--dorado);
+    background: rgba(255,255,255,0.1);
+    color: #fff;
+    font-size: 1rem;
+    margin-bottom: 12px;
+    text-align: center;
+  }
+  input::placeholder { color: #bbb; }
+
+  .lobby-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 10px;
+  }
+
+  .join-row { display: flex; gap: 8px; }
+  .join-row input { margin-bottom: 0; text-transform: uppercase; letter-spacing: 3px; font-weight: bold; }
+
+  .room-header {
+    background: rgba(0,0,0,0.5);
+    padding: 10px 18px;
+    border-radius: 12px;
+    border: 1px solid var(--dorado);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .room-code {
+    font-size: 1.3rem;
+    font-weight: bold;
+    color: var(--dorado);
+    letter-spacing: 3px;
+  }
+
+  .scoreboard {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    flex-wrap: wrap;
+    width: 100%;
+    margin-bottom: 12px;
+  }
+
+  .player-badge {
+    background: rgba(0,0,0,0.45);
+    border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 10px;
+    padding: 8px 14px;
+    min-width: 130px;
+    text-align: center;
+  }
+  .player-badge.active-turn {
+    border-color: var(--dorado);
+    box-shadow: 0 0 12px rgba(229, 193, 88, 0.5);
+  }
+  .tag-mano {
+    background: var(--dorado);
+    color: #111;
+    font-size: 0.68rem;
+    font-weight: bold;
+    padding: 1px 5px;
+    border-radius: 4px;
+    margin-left: 4px;
+  }
+
+  .status-banner {
+    background: rgba(0,0,0,0.65);
+    padding: 10px 20px;
+    border-radius: 20px;
+    font-weight: bold;
+    margin-bottom: 15px;
+    text-align: center;
+    width: 100%;
+  }
+
+  .bet-panel {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    margin-bottom: 15px;
+    flex-wrap: wrap;
+  }
+
+  .bet-btn {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: var(--dorado);
+    color: #111;
+    font-weight: bold;
+    font-size: 1.1rem;
+    border: none;
+    cursor: pointer;
+  }
+  .bet-btn:hover { background: #fff; transform: scale(1.1); }
+
+  .poker-table {
+    width: 100%;
+    min-height: 195px;
+    background: radial-gradient(ellipse at center, #23634f 0%, #143d30 100%);
+    border: 8px solid #4a2e1b;
+    border-radius: 80px;
+    box-shadow: inset 0 0 25px rgba(0,0,0,0.7), 0 8px 20px rgba(0,0,0,0.5);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 18px;
+    padding: 18px;
+    margin-bottom: 18px;
+    flex-wrap: wrap;
+  }
+
+  .table-slot {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 90px;
+  }
+  .table-slot span { font-size: 0.8rem; margin-bottom: 5px; font-weight: bold; color: #eee; }
+
+  .card {
+    width: 86px;
+    height: 128px;
+    background: var(--crema);
+    border-radius: 9px;
+    border: 2px solid #ccc;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.5);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 6px;
+    color: #222;
+    user-select: none;
+    transition: transform 0.15s;
+  }
+  .card.playable { cursor: pointer; }
+  .card.playable:hover {
+    transform: translateY(-12px);
+    border-color: var(--dorado);
+    box-shadow: 0 8px 16px rgba(229, 193, 88, 0.6);
+  }
+  .card.espada { color: #1a5276; }
+  .card.basto { color: #1e8449; }
+  .card.copa { color: #c0392b; }
+  .card.oro { color: #d68910; }
+  .c-corner { font-weight: bold; font-size: 0.95rem; line-height: 1; }
+  .c-corner.bot { transform: rotate(180deg); align-self: flex-end; }
+  .c-mid { font-size: 2rem; text-align: center; }
+
+  .hand-area {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.82);
+    display: none;
+    justify-content: center;
+    align-items: center;
+    z-index: 100;
+    padding: 15px;
+  }
+  .modal-box {
+    background: #163b30;
+    border: 2px solid var(--dorado);
+    border-radius: 16px;
+    padding: 25px;
+    max-width: 460px;
+    width: 100%;
+    text-align: center;
+  }
+  .washed-title {
+    font-size: 2.5rem;
+    color: #ff4d4d;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    margin: 10px 0;
+    text-shadow: 0 0 15px rgba(255,0,0,0.6);
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>El Washed Online</h1>
+  <div class="top-controls">
+    <span id="user-coins" style="font-weight:bold; color:var(--dorado); display:none;">🪙 0</span>
+    <button class="btn btn-sec" onclick="toggleSound()" id="sound-btn">🔊 Sonido</button>
+    <button class="btn btn-sec" onclick="abrirModal('rules-modal')">📖 Reglas</button>
+  </div>
+</header>
+
+<div class="main-layout">
+  <div class="game-column">
+
+    <!-- PANTALLA 1: LOGIN -->
+    <div id="screen-login" class="card-box">
+      <h2 style="color:var(--dorado); margin-top:0;">Entrar al Club</h2>
+      <p style="font-size:0.9rem; color:#ccc;">Elegí tu apodo para jugar online y sumar puntos en el Ranking Global.</p>
+      <input type="text" id="input-nickname" placeholder="Tu apodo (ej. El Rey del Ancho)" maxlength="16">
+      <button class="btn" style="width:100%;" onclick="ingresarAlLobby()">Entrar a Jugar</button>
+    </div>
+
+    <!-- PANTALLA 2: LOBBY DE SALAS -->
+    <div id="screen-lobby" class="card-box" style="display:none;">
+      <h2 style="color:var(--dorado); margin-top:0;">Hola, <span id="lobby-name"></span></h2>
+      <p style="font-size:0.9rem; color:#ccc;">Creá una sala privada para tus amigos o unite con un código de 4 letras.</p>
+      <div class="lobby-actions">
+        <button class="btn" onclick="crearSala()">➕ Crear Sala Privada</button>
+        <div class="join-row">
+          <input type="text" id="input-room-code" placeholder="CÓDIGO" maxlength="4">
+          <button class="btn btn-sec" onclick="unirseASala()">Unirse</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- PANTALLA 3: SALA DE JUEGO EN VIVO -->
+    <div id="screen-game" style="display:none; width:100%;">
+      <div class="room-header">
+        <div>
+          Sala: <span class="room-code" id="display-room-code">----</span>
+          <button class="btn btn-sec" style="padding:4px 8px; font-size:0.75rem; margin-left:6px;" onclick="copiarCodigo()">📋 Copiar</button>
+        </div>
+        <div>Meta: <strong style="color:var(--dorado);">30 pts</strong></div>
+        <button class="btn btn-danger" style="padding:5px 10px; font-size:0.8rem;" onclick="salirDeSala()">Salir</button>
+      </div>
+
+      <div id="waiting-box" class="card-box" style="margin: 0 auto 15px auto; display:none;">
+        <h3 style="color:var(--dorado); margin-top:0;">Esperando jugadores (2 a 4)...</h3>
+        <div id="waiting-players-list" style="margin-bottom:15px; line-height:1.7;"></div>
+        <button id="btn-start-game" class="btn" style="display:none;" onclick="iniciarPartidaHost()">🚀 Iniciar Partida</button>
+        <p id="waiting-hint" style="font-size:0.85rem; color:#bbb; margin:8px 0 0 0;">Pasale el código de arriba a tus amigos para que se unan.</p>
+      </div>
+
+      <div id="active-game-area" style="display:none;">
+        <div class="scoreboard" id="scoreboard"></div>
+        <div class="status-banner" id="status-text">Cargando...</div>
+        <div class="bet-panel" id="bet-panel" style="display:none;"></div>
+        <div class="poker-table" id="poker-table"></div>
+        <div class="hand-area" id="my-hand"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- RANKING GLOBAL -->
+  <aside class="sidebar">
+    <h3>🏆 Ranking Global Top 10</h3>
+    <div id="global-ranking-list"><p style="font-size:0.85rem; color:#aaa;">Conectando...</p></div>
+  </aside>
+</div>
+
+<!-- MODAL REGLAS -->
+<div class="modal-overlay" id="rules-modal">
+  <div class="modal-box">
+    <h2 style="color:var(--dorado); margin-top:0;">Reglas de El Washed</h2>
+    <div style="text-align:left; font-size:0.9rem; line-height:1.5;">
+      <p><strong>1. Jerarquía (Mayor a Menor):</strong><br>
+      ⚔️ 1 de Espadas &gt; 🌿 1 de Bastos &gt; 🏆🪙 1 de Copas y 1 de Oros (empatados) &gt; Todos los 3 (empatados) &gt; 12 al 2.</p>
+      <p><strong>2. Desempates:</strong><br>
+      Si dos cartas tienen el mismo valor, gana el jugador que tiró primero (el mano de esa baza).</p>
+      <p><strong>3. Apuestas y Puntaje:</strong><br>
+      Se reparten 6 cartas. Antes de tirar, cada uno canta cuántas manos cree ganar. Si acertás exacto sumás <b>manos ganadas + 5 puntos</b>. Si errás, sumás solo las manos ganadas.</p>
+      <p><strong>4. Objetivo:</strong><br>
+      Gana el primero en llegar a <b>30 puntos</b>. Los demás quedan <i>Washed</i>.</p>
+    </div>
+    <button class="btn" style="margin-top:15px;" onclick="cerrarModal('rules-modal')">Entendido</button>
+  </div>
+</div>
+
+<!-- MODAL FIN DE PARTIDA -->
+<div class="modal-overlay" id="gameover-modal">
+  <div class="modal-box">
+    <div id="gameover-content"></div>
+    <button class="btn" style="margin-top:15px;" onclick="volverAlLobbyTrasFin()">Volver al Lobby</button>
+  </div>
+</div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+  import { getDatabase, ref, set, get, update, onValue, off } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyAs4MfBjQyHHz6U43n31KJcZJCJq-_6PLI",
+    authDomain: "el-washed.firebaseapp.com",
+    databaseURL: "https://el-washed-default-rtdb.firebaseio.com",
+    projectId: "el-washed",
+    storageBucket: "el-washed.firebasestorage.app",
+    messagingSenderId: "485170106243",
+    appId: "1:485170106243:web:26d028c6b1552f4b2a30b6"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getDatabase(app);
+
+  let currentUser = null;
+  let myNickname = "";
+  let currentRoomCode = null;
+  let roomListenerRef = null;
+  let soundEnabled = true;
+  let lastProcessedRoundEnd = -1;
+
+  // Audio sintetizado
+  const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  function playTone(freq, type, duration, delay = 0) {
+    if (!soundEnabled) return;
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+    gain.gain.setValueAtTime(0.12, audioCtx.currentTime + delay);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + duration);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(audioCtx.currentTime + delay);
+    osc.stop(audioCtx.currentTime + delay + duration);
+  }
+
+  window.toggleSound = () => {
+    soundEnabled = !soundEnabled;
+    document.getElementById('sound-btn').innerText = soundEnabled ? '🔊 Sonido' : '🔇 Mudo';
+  };
+
+  window.abrirModal = (id) => document.getElementById(id).style.display = 'flex';
+  window.cerrarModal = (id) => document.getElementById(id).style.display = 'none';
+
+  // Cargar Ranking Global en vivo
+  onValue(ref(db, 'users'), (snap) => {
+    const data = snap.val() || {};
+    const list = Object.values(data).sort((a, b) => (b.wins || 0) - (a.wins || 0) || (b.coins || 0) - (a.coins || 0)).slice(0, 10);
+    const cont = document.getElementById('global-ranking-list');
+    if (list.length === 0) {
+      cont.innerHTML = '<p style="font-size:0.85rem; color:#aaa;">Todavía no hay partidas registradas.</p>';
+      return;
+    }
+    cont.innerHTML = list.map((u, i) => `
+      <div class="rank-item">
+        <span><strong>#${i + 1}</strong> ${u.name}</span>
+        <span style="color:var(--dorado);">${u.wins || 0}🏆 | ${u.coins || 0}🪙</span>
+      </div>
+    `).join('');
+  });
+
+  // Login anónimo + perfil
+  window.ingresarAlLobby = async () => {
+    const nick = document.getElementById('input-nickname').value.trim();
+    if (!nick) return alert("Escribí un apodo para entrar.");
+    myNickname = nick;
+
+    const cred = await signInAnonymously(auth);
+    currentUser = cred.user;
+
+    const userRef = ref(db, `users/${currentUser.uid}`);
+    const snap = await get(userRef);
+    let coins = 10;
+    if (!snap.exists()) {
+      await set(userRef, { name: myNickname, wins: 0, washed: 0, coins: 10 });
+    } else {
+      await update(userRef, { name: myNickname });
+      coins = snap.val().coins || 10;
+    }
+
+    document.getElementById('lobby-name').innerText = myNickname;
+    document.getElementById('user-coins').innerText = `🪙 ${coins}`;
+    document.getElementById('user-coins').style.display = 'inline';
+    document.getElementById('screen-login').style.display = 'none';
+    document.getElementById('screen-lobby').style.display = 'block';
+    playTone(520, 'sine', 0.15);
+  };
+
+  function generarCodigo() {
+    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    let res = "";
+    for (let i = 0; i < 4; i++) res += chars[Math.floor(Math.random() * chars.length)];
+    return res;
+  }
+
+  window.crearSala = async () => {
+    const code = generarCodigo();
+    const roomRef = ref(db, `rooms/${code}`);
+    await set(roomRef, {
+      code,
+      host: currentUser.uid,
+      status: 'waiting',
+      targetPoints: 30,
+      players: {
+        [currentUser.uid]: {
+          uid: currentUser.uid,
+          name: myNickname,
+          order: 0,
+          points: 0,
+          bet: null,
+          won: 0,
+          hand: []
+        }
+      }
+    });
+    conectarASala(code);
+  };
+
+  window.unirseASala = async () => {
+    const code = document.getElementById('input-room-code').value.trim().toUpperCase();
+    if (code.length !== 4) return alert("Ingresá un código de 4 caracteres.");
+    const roomRef = ref(db, `rooms/${code}`);
+    const snap = await get(roomRef);
+    if (!snap.exists()) return alert("Esa sala no existe.");
+    const room = snap.val();
+    if (room.status !== 'waiting') return alert("La partida ya empezó.");
+    const players = room.players || {};
+    if (Object.keys(players).length >= 4) return alert("La sala está llena (máximo 4).");
+
+    if (!players[currentUser.uid]) {
+      await set(ref(db, `rooms/${code}/players/${currentUser.uid}`), {
+        uid: currentUser.uid,
+        name: myNickname,
+        order: Object.keys(players).length,
+        points: 0,
+        bet: null,
+        won: 0,
+        hand: []
+      });
+    }
+    conectarASala(code);
+  };
+
+  function conectarASala(code) {
+    currentRoomCode = code;
+    lastProcessedRoundEnd = -1;
+    document.getElementById('display-room-code').innerText = code;
+    document.getElementById('screen-lobby').style.display = 'none';
+    document.getElementById('screen-game').style.display = 'block';
+
+    roomListenerRef = ref(db, `rooms/${code}`);
+    onValue(roomListenerRef, (snap) => {
+      if (!snap.exists()) {
+        alert("La sala fue cerrada.");
+        volverAlLobbyTrasFin();
+        return;
+      }
+      renderizarSala(snap.val());
+    });
+  }
+
+  window.copiarCodigo = () => {
+    navigator.clipboard.writeText(currentRoomCode);
+    alert(`Código ${currentRoomCode} copiado. ¡Pasáselo a tus amigos!`);
+  };
+
+  window.salirDeSala = async () => {
+    if (roomListenerRef) off(roomListenerRef);
+    currentRoomCode = null;
+    document.getElementById('screen-game').style.display = 'none';
+    document.getElementById('screen-lobby').style.display = 'block';
+  };
+
+  window.volverAlLobbyTrasFin = () => {
+    cerrarModal('gameover-modal');
+    salirDeSala();
+  };
+
+  // Lógica de mazo y reparto (Host)
+  function crearMazo() {
+    const palos = [
+      { nombre: 'espada', icono: '⚔️' },
+      { nombre: 'basto', icono: '🌿' },
+      { nombre: 'copa', icono: '🏆' },
+      { nombre: 'oro', icono: '🪙' }
+    ];
+    const numeros = [1, 2, 3, 4, 5, 6, 7, 10, 11, 12];
+    const mazo = [];
+    for (const p of palos) {
+      for (const n of numeros) {
+        let poder = n;
+        if (n === 1 && p.nombre === 'espada') poder = 100;
+        else if (n === 1 && p.nombre === 'basto') poder = 99;
+        else if (n === 1) poder = 95;
+        else if (n === 3) poder = 90;
+        mazo.push({ numero: n, palo: p.nombre, icono: p.icono, poder });
+      }
+    }
+    for (let i = mazo.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [mazo[i], mazo[j]] = [mazo[j], mazo[i]];
+    }
+    return mazo;
+  }
+
+  window.iniciarPartidaHost = async () => {
+    const snap = await get(ref(db, `rooms/${currentRoomCode}`));
+    const room = snap.val();
+    const orderedPlayers = Object.values(room.players).sort((a, b) => a.order - b.order);
+    if (orderedPlayers.length < 2) return alert("Se necesitan al menos 2 jugadores.");
+
+    await prepararNuevaRonda(room, 1, 0, orderedPlayers);
+  };
+
+  async function prepararNuevaRonda(room, roundNum, manoIdx, orderedPlayers) {
+    const mazo = crearMazo();
+    const updatedPlayers = {};
+    orderedPlayers.forEach((p, idx) => {
+      const hand = mazo.splice(0, 6).sort((a, b) => b.poder - a.poder);
+      updatedPlayers[p.uid] = {
+        ...p,
+        order: idx,
+        bet: null,
+        won: 0,
+        hand
+      };
+    });
+
+    await update(ref(db, `rooms/${room.code}`), {
+      status: 'betting',
+      roundNum,
+      manoIdx,
+      turnIdx: manoIdx,
+      trickCount: 0,
+      tableCards: [],
+      statusMsg: `Ronda ${roundNum}: Turno de apuesta de ${orderedPlayers[manoIdx].name}`,
+      players: updatedPlayers
+    });
+  }
+
+  function renderizarSala(room) {
+    const orderedPlayers = Object.values(room.players || {}).sort((a, b) => a.order - b.order);
+    const isHost = room.host === currentUser.uid;
+
+    if (room.status === 'waiting') {
+      document.getElementById('waiting-box').style.display = 'block';
+      document.getElementById('active-game-area').style.display = 'none';
+      document.getElementById('waiting-players-list').innerHTML = orderedPlayers
+        .map((p, i) => `<div>${i + 1}. <strong>${p.name}</strong> ${p.uid === room.host ? '👑' : ''}</div>`)
+        .join('');
+      document.getElementById('btn-start-game').style.display = (isHost && orderedPlayers.length >= 2) ? 'inline-block' : 'none';
+      return;
+    }
+
+    document.getElementById('waiting-box').style.display = 'none';
+    document.getElementById('active-game-area').style.display = 'block';
+
+    // Marcador
+    const sb = document.getElementById('scoreboard');
+    sb.innerHTML = orderedPlayers.map((p, idx) => {
+      const isTurn = (room.status === 'betting' || room.status === 'playing') && room.turnIdx === idx;
+      const isMano = room.manoIdx === idx;
+      return `
+        <div class="player-badge ${isTurn ? 'active-turn' : ''}">
+          <div style="font-weight:bold;">${p.name} ${isMano ? '<span class="tag-mano">MANO</span>' : ''}</div>
+          <div style="font-size:0.82rem; color:#ccc;">Pedidas: <b>${p.bet !== null && p.bet !== undefined ? p.bet : '-'}</b> | Ganadas: <b>${p.won || 0}</b></div>
+          <div style="color:var(--dorado); font-weight:bold; font-size:1.05rem;">${p.points || 0} / 30 pts</div>
+        </div>
+      `;
+    }).join('');
+
+    document.getElementById('status-text').innerText = room.statusMsg || '';
+
+    const currentTurnPlayer = orderedPlayers[room.turnIdx];
+    const isMyTurn = currentTurnPlayer && currentTurnPlayer.uid === currentUser.uid;
+
+    // Panel de apuestas
+    const betPanel = document.getElementById('bet-panel');
+    if (room.status === 'betting' && isMyTurn) {
+      betPanel.style.display = 'flex';
+      betPanel.innerHTML = [0,1,2,3,4,5,6].map(n => `<button class="bet-btn" onclick="enviarApuesta(${n})">${n}</button>`).join('');
+    } else {
+      betPanel.style.display = 'none';
+    }
+
+    // Mesa de cartas
+    const tableDiv = document.getElementById('poker-table');
+    const tableCards = room.tableCards || [];
+    tableDiv.innerHTML = orderedPlayers.map(p => {
+      const played = tableCards.find(tc => tc.uid === p.uid);
+      return `
+        <div class="table-slot">
+          <span>${p.name}</span>
+          ${played ? crearCardHTML(played.card, false) : '<div style="width:86px;height:128px;border:1px dashed rgba(255,255,255,0.2);border-radius:9px;"></div>'}
+        </div>
+      `;
+    }).join('');
+
+    // Mi mano
+    const me = room.players[currentUser.uid];
+    const myHandDiv = document.getElementById('my-hand');
+    const myCards = (me && me.hand) ? me.hand : [];
+    const canPlayCard = room.status === 'playing' && isMyTurn && tableCards.length < orderedPlayers.length;
+    myHandDiv.innerHTML = myCards.map((c, idx) => crearCardHTML(c, canPlayCard, idx)).join('');
+
+    // Fin de partida
+    if (room.status === 'gameover' && lastProcessedRoundEnd !== room.roundNum) {
+      lastProcessedRoundEnd = room.roundNum;
+      mostrarFinPartida(room, orderedPlayers);
+    }
+  }
+
+  function crearCardHTML(card, playable, idx = 0) {
+    return `
+      <div class="card ${card.palo} ${playable ? 'playable' : ''}" ${playable ? `onclick="tirarCarta(${idx})"` : ''}>
+        <div class="c-corner">${card.numero}<br>${card.icono}</div>
+        <div class="c-mid">${card.icono}</div>
+        <div class="c-corner bot">${card.numero}<br>${card.icono}</div>
+      </div>
+    `;
+  }
+
+  window.enviarApuesta = async (cantidad) => {
+    playTone(440, 'triangle', 0.12);
+    const snap = await get(ref(db, `rooms/${currentRoomCode}`));
+    const room = snap.val();
+    const orderedPlayers = Object.values(room.players).sort((a, b) => a.order - b.order);
+
+    await update(ref(db, `rooms/${currentRoomCode}/players/${currentUser.uid}`), { bet: cantidad });
+
+    const nextIdx = (room.turnIdx + 1) % orderedPlayers.length;
+    if (nextIdx === room.manoIdx) {
+      await update(ref(db, `rooms/${currentRoomCode}`), {
+        status: 'playing',
+        turnIdx: room.manoIdx,
+        statusMsg: `¡A jugar! Empieza ${orderedPlayers[room.manoIdx].name}`
+      });
+    } else {
+      await update(ref(db, `rooms/${currentRoomCode}`), {
+        turnIdx: nextIdx,
+        statusMsg: `Ronda ${room.roundNum}: Turno de apuesta de ${orderedPlayers[nextIdx].name}`
+      });
+    }
+  };
+
+  window.tirarCarta = async (cardIdx) => {
+    playTone(300, 'sine', 0.1);
+    const snap = await get(ref(db, `rooms/${currentRoomCode}`));
+    const room = snap.val();
+    const orderedPlayers = Object.values(room.players).sort((a, b) => a.order - b.order);
+    const me = room.players[currentUser.uid];
+    const hand = [...(me.hand || [])];
+    const playedCard = hand.splice(cardIdx, 1)[0];
+
+    const tableCards = [...(room.tableCards || []), { uid: currentUser.uid, name: me.name, card: playedCard }];
+
+    await update(ref(db, `rooms/${currentRoomCode}/players/${currentUser.uid}`), { hand });
+
+    if (tableCards.length < orderedPlayers.length) {
+      const nextIdx = (room.turnIdx + 1) % orderedPlayers.length;
+      await update(ref(db, `rooms/${currentRoomCode}`), {
+        tableCards,
+        turnIdx: nextIdx,
+        statusMsg: `Turno de ${orderedPlayers[nextIdx].name}...`
+      });
+    } else {
+      // Evaluar baza (el primero en tableCards fue el mano de esta baza, desempata a su favor con >)
+      let winnerEntry = tableCards[0];
+      for (let i = 1; i < tableCards.length; i++) {
+        if (tableCards[i].card.poder > winnerEntry.card.poder) {
+          winnerEntry = tableCards[i];
+        }
+      }
+
+      const winnerObj = room.players[winnerEntry.uid];
+      const newWon = (winnerObj.won || 0) + 1;
+      const newTrickCount = (room.trickCount || 0) + 1;
+
+      await update(ref(db, `rooms/${currentRoomCode}`), {
+        tableCards,
+        status: 'evaluating',
+        statusMsg: `¡Gana la mano ${winnerObj.name} con ${winnerEntry.card.numero} de ${winnerEntry.card.palo}!`
+      });
+      await update(ref(db, `rooms/${currentRoomCode}/players/${winnerObj.uid}`), { won: newWon });
+
+      setTimeout(async () => {
+        const freshSnap = await get(ref(db, `rooms/${currentRoomCode}`));
+        const freshRoom = freshSnap.val();
+        const freshOrdered = Object.values(freshRoom.players).sort((a, b) => a.order - b.order);
+
+        if (newTrickCount < 6) {
+          const winnerOrderIdx = freshOrdered.findIndex(p => p.uid === winnerObj.uid);
+          await update(ref(db, `rooms/${currentRoomCode}`), {
+            status: 'playing',
+            tableCards: [],
+            trickCount: newTrickCount,
+            turnIdx: winnerOrderIdx,
+            statusMsg: `Sale ${winnerObj.name}`
+          });
+        } else {
+          // Calcular puntos de ronda
+          let someoneWonGame = false;
+          for (const p of freshOrdered) {
+            const acertado = (p.won || 0) === p.bet;
+            const sumados = acertado ? (p.won || 0) + 5 : (p.won || 0);
+            const totalPts = (p.points || 0) + sumados;
+            p.points = totalPts;
+            if (totalPts >= 30) someoneWonGame = true;
+            await update(ref(db, `rooms/${currentRoomCode}/players/${p.uid}`), { points: totalPts });
+          }
+
+          if (someoneWonGame) {
+            const sortedFinal = [...freshOrdered].sort((a, b) => b.points - a.points);
+            await update(ref(db, `rooms/${currentRoomCode}`), {
+              status: 'gameover',
+              tableCards: [],
+              winnerUid: sortedFinal[0].uid,
+              statusMsg: `¡Partida terminada! Ganó ${sortedFinal[0].name}`
+            });
+          } else {
+            const nextMano = (freshRoom.manoIdx + 1) % freshOrdered.length;
+            await prepararNuevaRonda(freshRoom, freshRoom.roundNum + 1, nextMano, freshOrdered);
+          }
+        }
+      }, 1800);
+    }
+  };
+
+  async function mostrarFinPartida(room, orderedPlayers) {
+    const sorted = [...orderedPlayers].sort((a, b) => b.points - a.points);
+    const iWon = sorted[0].uid === currentUser.uid;
+    const myStats = room.players[currentUser.uid];
+    const earnedCoins = iWon ? 50 : 10;
+
+    // Actualizar estadísticas globales del usuario
+    const userRef = ref(db, `users/${currentUser.uid}`);
+    const uSnap = await get(userRef);
+    const uData = uSnap.val() || { wins: 0, washed: 0, coins: 0 };
+    const newCoins = (uData.coins || 0) + earnedCoins;
+    await update(userRef, {
+      wins: (uData.wins || 0) + (iWon ? 1 : 0),
+      washed: (uData.washed || 0) + (iWon ? 0 : 1),
+      coins: newCoins
+    });
+    document.getElementById('user-coins').innerText = `🪙 ${newCoins}`;
+
+    if (iWon) {
+      playTone(523, 'triangle', 0.15, 0);
+      playTone(659, 'triangle', 0.15, 0.15);
+      playTone(784, 'triangle', 0.3, 0.3);
+    } else {
+      playTone(300, 'sawtooth', 0.25, 0);
+      playTone(250, 'sawtooth', 0.4, 0.25);
+    }
+
+    const tableHTML = sorted.map((p, i) => `<div>${i + 1}. <strong>${p.name}</strong>: ${p.points} pts</div>`).join('');
+    document.getElementById('gameover-content').innerHTML = iWon
+      ? `<h2 style="color:var(--dorado);">🏆 ¡GANASTE LA PARTIDA!</h2><p>Sumaste +${earnedCoins} WashCoins</p>${tableHTML}`
+      : `<div class="washed-title">ESTAS WASHED</div><p>Ganó ${sorted[0].name}. Sumaste +${earnedCoins} WashCoins de consuelo.</p>${tableHTML}`;
+
+    abrirModal('gameover-modal');
+  }
+</script>
+</body>
+</html>
