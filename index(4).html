@@ -1,0 +1,1110 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>El Washed Online - Edición Completa</title>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<style>
+  :root {
+    --bg: #0b1912;
+    --felt: #143d29;
+    --felt-border: #266b49;
+    --card-bg: #fdfbf7;
+    --gold: #f5b942;
+    --accent: #2ecc71;
+    --danger: #e74c3c;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --panel: rgba(15, 23, 42, 0.92);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+  body { background: radial-gradient(circle at center, #132a1e 0%, var(--bg) 100%); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; overflow-x: hidden; }
+
+  header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; padding: 12px 20px; background: rgba(0,0,0,0.45); border-bottom: 1px solid rgba(255,255,255,0.1); gap: 10px; }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand h1 { font-size: 1.4rem; color: var(--gold); letter-spacing: 0.5px; }
+  .wallet { background: rgba(245, 185, 66, 0.15); border: 1px solid var(--gold); padding: 4px 12px; border-radius: 20px; font-weight: bold; color: var(--gold); font-size: 0.9rem; }
+  .rank-pill { padding: 4px 12px; border-radius: 20px; font-weight: bold; font-size: 0.85rem; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.25); }
+  nav { display: flex; gap: 8px; flex-wrap: wrap; }
+  button { cursor: pointer; border: none; border-radius: 8px; padding: 8px 14px; font-weight: 600; transition: 0.15s; background: #1e293b; color: var(--text); border: 1px solid rgba(255,255,255,0.12); }
+  button:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.15); }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-primary { background: var(--accent); color: #052e16; border: none; }
+  .btn-gold { background: var(--gold); color: #271a00; border: none; }
+  .btn-danger { background: var(--danger); color: white; border: none; }
+
+  .tier-bronce { color: #cd7f32; border-color: #cd7f32; }
+  .tier-plata { color: #e2e8f0; border-color: #cbd5e1; }
+  .tier-oro { color: #facc15; border-color: #facc15; }
+  .tier-diamante { color: #38bdf8; border-color: #38bdf8; box-shadow: 0 0 10px rgba(56,189,248,0.3); }
+  .tier-master { color: #f43f5e; border-color: #f43f5e; box-shadow: 0 0 12px rgba(244,63,94,0.45); }
+
+  main { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 16px; width: 100%; max-width: 1150px; margin: 0 auto; }
+
+  .lobby-card { background: var(--panel); border: 1px solid rgba(255,255,255,0.12); border-radius: 16px; padding: 28px; width: 100%; max-width: 540px; text-align: center; box-shadow: 0 20px 40px rgba(0,0,0,0.5); }
+  .lobby-card h2 { color: var(--gold); margin-bottom: 8px; }
+  .input-group { display: flex; flex-direction: column; gap: 6px; text-align: left; margin: 14px 0; }
+  input, select { padding: 10px 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.2); background: #0f172a; color: white; font-size: 1rem; }
+  .mode-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; align-items: end; }
+  .divider { margin: 22px 0; border-top: 1px solid rgba(255,255,255,0.1); position: relative; }
+  .divider span { position: absolute; top: -10px; left: 50%; transform: translateX(-50%); background: #0f172a; padding: 0 10px; font-size: 0.8rem; color: var(--muted); }
+  .join-row { display: flex; gap: 8px; justify-content: center; }
+
+  .room-code-box { background: rgba(245, 185, 66, 0.12); border: 2px dashed var(--gold); padding: 12px; border-radius: 12px; margin: 14px 0; }
+  .room-code { font-size: 2rem; font-weight: 900; letter-spacing: 6px; color: var(--gold); }
+  .player-list { list-style: none; margin: 12px 0; display: flex; flex-direction: column; gap: 6px; }
+  .player-list li { background: rgba(255,255,255,0.06); padding: 8px 14px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; }
+
+  #game-screen { width: 100%; display: none; flex-direction: column; gap: 14px; }
+  .status-banner { background: rgba(0,0,0,0.55); border: 1px solid rgba(255,255,255,0.15); padding: 10px 18px; border-radius: 12px; text-align: center; font-size: 1.05rem; font-weight: 600; color: var(--gold); }
+  .table-felt { background: radial-gradient(circle, #1b5237 0%, var(--felt) 100%); border: 6px solid var(--felt-border); border-radius: 28px; padding: 20px; min-height: 430px; display: flex; flex-direction: column; justify-content: space-between; box-shadow: inset 0 0 50px rgba(0,0,0,0.6), 0 15px 35px rgba(0,0,0,0.5); position: relative; }
+
+  .opponents-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 10px; }
+  .seat-box { background: rgba(0,0,0,0.45); border: 2px solid rgba(255,255,255,0.12); border-radius: 12px; padding: 8px 10px; text-align: center; transition: 0.2s; position: relative; }
+  .seat-box.active-turn { border-color: var(--gold); box-shadow: 0 0 15px rgba(245,185,66,0.45); background: rgba(245,185,66,0.12); }
+  .seat-name { font-weight: bold; font-size: 0.92rem; display: flex; justify-content: center; align-items: center; gap: 5px; }
+  .seat-stats { font-size: 0.78rem; color: var(--muted); margin-top: 3px; }
+
+  .chat-bubble { position: absolute; top: -34px; left: 50%; transform: translateX(-50%); background: #f8fafc; color: #0f172a; padding: 4px 12px; border-radius: 14px; font-size: 0.82rem; font-weight: 700; white-space: nowrap; box-shadow: 0 6px 14px rgba(0,0,0,0.45); z-index: 20; animation: popIn 0.2s ease-out; pointer-events: none; }
+  .chat-bubble::after { content: ''; position: absolute; bottom: -6px; left: 50%; transform: translateX(-50%); border-width: 6px 6px 0; border-style: solid; border-color: #f8fafc transparent transparent; }
+  @keyframes popIn { from { transform: translate(-50%, 6px) scale(0.85); opacity: 0; } to { transform: translate(-50%, 0) scale(1); opacity: 1; } }
+
+  .quick-chat-bar { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; background: rgba(0,0,0,0.45); padding: 8px 12px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.1); }
+  .quick-chat-bar button { padding: 5px 10px; font-size: 0.82rem; border-radius: 16px; background: rgba(30, 41, 59, 0.9); }
+  .quick-chat-bar button:hover { background: var(--gold); color: #1e1b00; }
+
+  .trick-area { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 14px; min-height: 135px; padding: 10px; }
+  .played-slot { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .played-slot span { font-size: 0.75rem; background: rgba(0,0,0,0.65); padding: 2px 8px; border-radius: 10px; }
+
+  .card { width: 76px; height: 112px; background: var(--card-bg); color: #111; border-radius: 9px; border: 2px solid #cbd5e1; display: flex; flex-direction: column; justify-content: space-between; padding: 6px; font-weight: 800; box-shadow: 0 6px 12px rgba(0,0,0,0.35); user-select: none; position: relative; transition: transform 0.15s; }
+  .card.playable { cursor: pointer; border-color: var(--gold); }
+  .card.playable:hover { transform: translateY(-12px); box-shadow: 0 12px 20px rgba(245,185,66,0.4); }
+  .card .top-val { font-size: 1.05rem; line-height: 1; text-align: left; }
+  .card .suit-icon { font-size: 1.7rem; text-align: center; }
+  .card .bot-val { font-size: 1.05rem; line-height: 1; text-align: right; transform: rotate(180deg); }
+  .palo-espadas { color: #1d4ed8; }
+  .palo-bastos { color: #15803d; }
+  .palo-oros { color: #d97706; }
+  .palo-copas { color: #dc2626; }
+
+  .felt-royal { --felt: #1e293b; --felt-border: #f5b942; }
+  .felt-crimson { --felt: #450a0a; --felt-border: #b91c1c; }
+
+  .my-zone { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .bid-bar { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; background: rgba(0,0,0,0.6); padding: 8px 14px; border-radius: 12px; }
+  .hand-row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; min-height: 115px; }
+
+  /* Cartel Final Ganaste / Estas Washed */
+  .result-modal-box {
+    background: linear-gradient(145deg, #0f172a 0%, #1e293b 100%);
+    border: 3px solid var(--gold);
+    border-radius: 22px;
+    padding: 32px 24px;
+    width: 100%;
+    max-width: 440px;
+    text-align: center;
+    box-shadow: 0 25px 60px rgba(0,0,0,0.85);
+    animation: resultPop 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  }
+  .result-modal-box.win-style {
+    border-color: #2ecc71;
+    box-shadow: 0 0 40px rgba(46, 204, 113, 0.45);
+  }
+  .result-modal-box.lose-style {
+    border-color: #e74c3c;
+    box-shadow: 0 0 40px rgba(231, 76, 60, 0.45);
+  }
+  .result-emoji { font-size: 4.2rem; margin-bottom: 8px; display: block; }
+  .result-title { font-size: 2.6rem; font-weight: 900; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 8px; }
+  .win-style .result-title { color: #2ecc71; text-shadow: 0 4px 18px rgba(46,204,113,0.4); }
+  .lose-style .result-title { color: #e74c3c; text-shadow: 0 4px 18px rgba(231,76,60,0.4); }
+  .result-sub { color: #cbd5e1; font-size: 1rem; margin-bottom: 16px; line-height: 1.4; }
+  .result-rewards { background: rgba(0,0,0,0.4); border-radius: 12px; padding: 12px; margin-bottom: 18px; font-weight: bold; color: var(--gold); }
+  @keyframes resultPop { from { transform: scale(0.7); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+  .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.78); display: none; justify-content: center; align-items: center; z-index: 50; padding: 16px; }
+  .modal { background: #0f172a; border: 1px solid rgba(255,255,255,0.18); border-radius: 16px; padding: 22px; width: 100%; max-width: 520px; max-height: 85vh; overflow-y: auto; }
+  .modal h3 { color: var(--gold); margin-bottom: 12px; font-size: 1.25rem; }
+  .modal p, .modal li { font-size: 0.92rem; line-height: 1.5; color: #cbd5e1; margin-bottom: 8px; }
+  .modal ul { padding-left: 18px; }
+  table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.9rem; }
+  th, td { padding: 8px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.1); }
+  th { color: var(--gold); }
+  .shop-item { display: flex; justify-content: space-between; align-items: center; background: rgba(255,255,255,0.05); padding: 10px; border-radius: 10px; margin-bottom: 8px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <h1>🃏 El Washed</h1>
+    <span class="wallet" id="ui-coins">🪙 0 WashCoins</span>
+    <span class="rank-pill tier-bronce" id="ui-rank-badge">🥉 Bronce (0 pts)</span>
+  </div>
+  <nav>
+    <button onclick="openModal('modal-ranking')">🏆 Ranking y Ligas</button>
+    <button onclick="openModal('modal-shop')">🛒 Tienda</button>
+    <button onclick="openModal('modal-rules')">📖 Reglas</button>
+    <button id="btn-sound" onclick="toggleSound()">🔊 Sonido: ON</button>
+  </nav>
+</header>
+
+<main>
+  <!-- PANTALLA 1: MENÚ PRINCIPAL / LOBBY -->
+  <section id="lobby-screen" class="lobby-card">
+    <h2>Mesa de El Washed</h2>
+    <p style="color: var(--muted); font-size: 0.9rem;">Jugá online con hasta 6 amigos o practicá contra bots tácticos para subir de liga.</p>
+
+    <div class="input-group">
+      <label for="player-name">Tu Apodo:</label>
+      <input type="text" id="player-name" maxlength="16" placeholder="Ej: ElReyDeEspadas" />
+    </div>
+
+    <div class="input-group">
+      <label for="target-points">Puntos para ganar la partida:</label>
+      <select id="target-points">
+        <option value="10">10 puntos (Rápida)</option>
+        <option value="20">20 puntos (Media)</option>
+        <option value="30" selected>30 puntos (Clásica)</option>
+        <option value="50">50 puntos (Larga)</option>
+      </select>
+    </div>
+
+    <div class="mode-grid">
+      <div style="text-align:left;">
+        <label for="bot-count" style="font-size:0.8rem; color:var(--muted);">Rivales Bot (Solitario):</label>
+        <select id="bot-count" style="width:100%; margin-top:4px;">
+          <option value="1">1 Bot (2 en mesa)</option>
+          <option value="2" selected>2 Bots (3 en mesa)</option>
+          <option value="3">3 Bots (4 en mesa)</option>
+          <option value="4">4 Bots (5 en mesa)</option>
+          <option value="5">5 Bots (6 en mesa)</option>
+        </select>
+      </div>
+      <button class="btn-primary" style="height:42px;" onclick="startSoloGame()">🤖 Jugar Solitario</button>
+    </div>
+
+    <div style="margin-top: 12px;">
+      <button class="btn-gold" style="width:100%; padding:11px;" onclick="createOnlineRoom()">🌐 Crear Sala Online (Hasta 6 jugadores)</button>
+    </div>
+
+    <div class="divider"><span>O UNIRSE CON CÓDIGO</span></div>
+
+    <div class="join-row">
+      <input type="text" id="join-code-input" maxlength="4" placeholder="CÓDIGO" style="width:140px; text-transform:uppercase; text-align:center; font-weight:bold; letter-spacing:3px;" />
+      <button onclick="joinOnlineRoom()">Entrar a Sala</button>
+    </div>
+
+    <p id="firebase-status" style="margin-top:16px; font-size:0.8rem; color:var(--muted);">Conectando con servidor...</p>
+  </section>
+
+  <!-- PANTALLA 2: SALA DE ESPERA ONLINE -->
+  <section id="waiting-screen" class="lobby-card" style="display:none;">
+    <h2>Sala Multijugador</h2>
+    <p style="color:var(--muted); font-size:0.9rem;">Compartí este código con tus amigos (máximo 6 jugadores):</p>
+
+    <div class="room-code-box">
+      <div class="room-code" id="display-room-code">----</div>
+    </div>
+
+    <ul class="player-list" id="waiting-player-list"></ul>
+
+    <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-top:14px;">
+      <button id="btn-add-room-bot" onclick="addBotToOnlineRoom()">+ Agregar Bot</button>
+      <button id="btn-start-online" class="btn-primary" onclick="hostStartOnlineGame()">▶ Iniciar Partida</button>
+      <button class="btn-danger" onclick="leaveRoom()">Salir</button>
+    </div>
+  </section>
+
+  <!-- PANTALLA 3: MESA DE JUEGO -->
+  <section id="game-screen">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+      <div class="status-banner" id="game-status" style="flex:1;">Preparando la mesa...</div>
+      <button class="btn-danger" onclick="leaveRoom()">Abandonar Mesa</button>
+    </div>
+
+    <div class="table-felt" id="table-felt">
+      <div class="opponents-row" id="opponents-row"></div>
+      <div class="trick-area" id="trick-area"></div>
+      <div class="my-zone">
+        <div class="seat-box" id="my-info-bar" style="min-width:260px;"></div>
+        <div class="bid-bar" id="bid-bar" style="display:none;"></div>
+        <div class="hand-row" id="my-hand"></div>
+      </div>
+    </div>
+
+    <!-- BARRA DE CHAT RÁPIDO EN MESA -->
+    <div class="quick-chat-bar">
+      <button onclick="sendQuickChat('👋 ¡Buenas!')">👋 ¡Buenas!</button>
+      <button onclick="sendQuickChat('🔥 ¡Qué mano!')">🔥 ¡Qué mano!</button>
+      <button onclick="sendQuickChat('😱 ¡Me mataste!')">😱 ¡Me mataste!</button>
+      <button onclick="sendQuickChat('😂 ¡Washed!')">😂 ¡Washed!</button>
+      <button onclick="sendQuickChat('⏳ Apurate che')">⏳ Apurate che</button>
+      <button onclick="sendQuickChat('👏 ¡Bien jugada!')">👏 ¡Bien jugada!</button>
+    </div>
+  </section>
+</main>
+
+<!-- CARTEL FINAL DE PARTIDA (GANASTE / ESTAS WASHED) -->
+<div class="modal-backdrop" id="modal-result" style="z-index: 100;">
+  <div class="result-modal-box" id="result-box">
+    <span class="result-emoji" id="result-emoji">🏆</span>
+    <div class="result-title" id="result-title">¡GANASTE!</div>
+    <p class="result-sub" id="result-sub">Dominaste la mesa.</p>
+    <div class="result-rewards" id="result-rewards"></div>
+    <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+      <button class="btn-gold" style="padding:12px 22px; font-size:1rem;" onclick="closeResultAndMenu()">🔄 Volver al Menú</button>
+      <button onclick="closeModal('modal-result')">Ver Mesa</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL RANKING Y LIGAS -->
+<div class="modal-backdrop" id="modal-ranking">
+  <div class="modal">
+    <h3>🏆 Sistema de Ligas y Ranking</h3>
+    <p>Ganá partidas para sumar puntos de liga y escalar divisiones (Online otorga <strong>+45 pts</strong>, Solitario otorga <strong>+20 pts</strong>):</p>
+    <ul>
+      <li><strong class="tier-bronce">🥉 Bronce:</strong> 0 – 499 pts</li>
+      <li><strong class="tier-plata">🥈 Plata:</strong> 500 – 1.199 pts</li>
+      <li><strong class="tier-oro">🥇 Oro:</strong> 1.200 – 1.999 pts</li>
+      <li><strong class="tier-diamante">💎 Diamante:</strong> 2.000 – 2.999 pts</li>
+      <li><strong class="tier-master">👑 Master:</strong> 3.000+ pts</li>
+    </ul>
+    <h4 style="color:var(--gold); margin-top:14px;">Top Jugadores Globales</h4>
+    <table>
+      <thead>
+        <tr><th>#</th><th>Jugador</th><th>Liga</th><th>Puntos</th></tr>
+      </thead>
+      <tbody id="leaderboard-body">
+        <tr><td colspan="4">Cargando ranking...</td></tr>
+      </tbody>
+    </table>
+    <div style="text-align:right; margin-top:16px;">
+      <button class="btn-primary" onclick="closeModal('modal-ranking')">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL TIENDA -->
+<div class="modal-backdrop" id="modal-shop">
+  <div class="modal">
+    <h3>🛒 Tienda del Club</h3>
+    <p>Personalizá el paño de tu mesa con tus WashCoins ganadas:</p>
+    <div class="shop-item">
+      <div><strong>Paño Verde Clásico</strong><br><small style="color:var(--muted);">Estilo tradicional de club</small></div>
+      <button onclick="equipTheme('default', 0)">Equipar</button>
+    </div>
+    <div class="shop-item">
+      <div><strong>Paño Azul & Oro VIP</strong><br><small style="color:var(--muted);">Costo: 100 🪙</small></div>
+      <button class="btn-gold" onclick="equipTheme('felt-royal', 100)">Comprar / Equipar</button>
+    </div>
+    <div class="shop-item">
+      <div><strong>Paño Rojo Casino</strong><br><small style="color:var(--muted);">Costo: 250 🪙</small></div>
+      <button class="btn-gold" onclick="equipTheme('felt-crimson', 250)">Comprar / Equipar</button>
+    </div>
+    <div style="text-align:right; margin-top:16px;">
+      <button class="btn-primary" onclick="closeModal('modal-shop')">Listo</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL REGLAS -->
+<div class="modal-backdrop" id="modal-rules">
+  <div class="modal">
+    <h3>📖 Reglamento de El Washed</h3>
+    <p><strong>1. Objetivo:</strong> Ser el primero en alcanzar los puntos acordados (30 en modo clásico).</p>
+    <p><strong>2. Reparto y Predicción:</strong> Se reparten 6 cartas españolas a cada jugador (hasta 6 jugadores = 36 cartas del mazo de 40). Antes de tirar, cada uno canta cuántas manos cree ganar.</p>
+    <p><strong>3. Jerarquía de Cartas (de mayor a menor):</strong></p>
+    <ul>
+      <li><strong>1 de Espadas</strong> (le gana a todas)</li>
+      <li><strong>1 de Bastos</strong></li>
+      <li><strong>1 de Oros y 1 de Copas</strong> (empatados entre sí)</li>
+      <li><strong>Todos los 3</strong> (empatados entre sí)</li>
+      <li><strong>Escala del 12 al 2:</strong> 12, 11, 10, 7, 6, 5, 4, 2</li>
+    </ul>
+    <p><strong>4. Desempates:</strong> Si dos jugadores tiran cartas del mismo valor, gana el que haya tirado primero en esa baza.</p>
+    <p><strong>5. Puntaje:</strong> Si acertás exactamente las rondas que pediste, sumás <strong>las rondas ganadas + 5 puntos bonus</strong>. Si errás, sumás solo las rondas ganadas.</p>
+    <div style="text-align:right; margin-top:16px;">
+      <button class="btn-primary" onclick="closeModal('modal-rules')">¡Entendido!</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// =========================================================
+// 1. CONFIGURACIÓN DE FIREBASE CONECTADA A TU PROYECTO
+// =========================================================
+const firebaseConfig = {
+  apiKey: "AIzaSyB7wPdbBcO_AKnpdqE4N5TfmZ2Ri88-mlY",
+  authDomain: "el-washed-online.firebaseapp.com",
+  databaseURL: "https://el-washed-online-default-rtdb.firebaseio.com",
+  projectId: "el-washed-online",
+  storageBucket: "el-washed-online.firebasestorage.app",
+  messagingSenderId: "737881799578",
+  appId: "1:737881799578:web:3d1a97b7d83a79d44a9823"
+};
+
+let db = null;
+let firebaseReady = false;
+try {
+  if (typeof firebase !== 'undefined') {
+    firebase.initializeApp(firebaseConfig);
+    db = firebase.database();
+    firebaseReady = true;
+    document.getElementById('firebase-status').textContent = "✅ Conectado al servidor online y ranking global.";
+  } else {
+    document.getElementById('firebase-status').textContent = "⚠️ No se pudo cargar el SDK de Firebase.";
+  }
+} catch (e) {
+  console.error(e);
+  document.getElementById('firebase-status').textContent = "⚠️ Error conectando con Firebase: " + e.message;
+}
+
+// =========================================================
+// 2. PERFIL LOCAL, LIGAS Y SONIDO
+// =========================================================
+const BOT_NAMES = ["Bot Carlos", "Bot Sofía", "Bot Mateo", "Bot Valentina", "Bot Lucas"];
+const BOT_CHATS = ["🔥 ¡Se picó!", "🤔 Mmm...", "😅 Safé raspando", "👏 Bien ahí", "😂 ¡Adentro!"];
+let soundOn = true;
+let audioCtx = null;
+
+function playTone(freq, duration = 0.1) {
+  if (!soundOn) return;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(); osc.stop(audioCtx.currentTime + duration);
+  } catch(e) {}
+}
+
+function toggleSound() {
+  soundOn = !soundOn;
+  document.getElementById('btn-sound').textContent = soundOn ? "🔊 Sonido: ON" : "🔇 Sonido: OFF";
+}
+
+let profile = JSON.parse(localStorage.getItem('washed_profile')) || {
+  id: 'usr_' + Math.random().toString(36).substring(2, 10),
+  name: 'Jugador',
+  coins: 0,
+  rankPoints: 0,
+  unlockedThemes: ['default'],
+  activeTheme: 'default'
+};
+
+document.getElementById('player-name').value = profile.name;
+
+function getLeagueInfo(pts) {
+  if (pts >= 3000) return { label: "👑 Master", cls: "tier-master" };
+  if (pts >= 2000) return { label: "💎 Diamante", cls: "tier-diamante" };
+  if (pts >= 1200) return { label: "🥇 Oro", cls: "tier-oro" };
+  if (pts >= 500)  return { label: "🥈 Plata", cls: "tier-plata" };
+  return { label: "🥉 Bronce", cls: "tier-bronce" };
+}
+
+function saveProfile() {
+  const inputName = document.getElementById('player-name').value.trim();
+  if (inputName) profile.name = inputName;
+  localStorage.setItem('washed_profile', JSON.stringify(profile));
+  updateHeaderUI();
+  if (firebaseReady) {
+    db.ref('leaderboard/' + profile.id).set({
+      name: profile.name,
+      rankPoints: profile.rankPoints
+    });
+  }
+}
+
+function updateHeaderUI() {
+  document.getElementById('ui-coins').textContent = `🪙 ${profile.coins} WashCoins`;
+  const league = getLeagueInfo(profile.rankPoints);
+  const badge = document.getElementById('ui-rank-badge');
+  badge.textContent = `${league.label} (${profile.rankPoints} pts)`;
+  badge.className = `rank-pill ${league.cls}`;
+  const felt = document.getElementById('table-felt');
+  felt.className = 'table-felt ' + (profile.activeTheme !== 'default' ? profile.activeTheme : '');
+}
+updateHeaderUI();
+
+function equipTheme(theme, cost) {
+  if (profile.unlockedThemes.includes(theme)) {
+    profile.activeTheme = theme;
+    saveProfile();
+    alert("¡Paño equipado!");
+    return;
+  }
+  if (profile.coins >= cost) {
+    profile.coins -= cost;
+    profile.unlockedThemes.push(theme);
+    profile.activeTheme = theme;
+    saveProfile();
+    alert("¡Compra exitosa y paño equipado!");
+  } else {
+    alert("No tenés suficientes WashCoins.");
+  }
+}
+
+// =========================================================
+// 3. MAZO ESPAÑOL DE 40 CARTAS Y JERARQUÍA OFICIAL
+// =========================================================
+const SUITS = [
+  { key: 'espadas', icon: '⚔️', label: 'Espadas' },
+  { key: 'bastos',  icon: '🪵', label: 'Bastos' },
+  { key: 'oros',    icon: '🪙', label: 'Oros' },
+  { key: 'copas',   icon: '🏆', label: 'Copas' }
+];
+const VALUES = [1, 2, 3, 4, 5, 6, 7, 10, 11, 12];
+
+function getCardPower(card) {
+  if (card.val === 1 && card.suit === 'espadas') return 100;
+  if (card.val === 1 && card.suit === 'bastos')  return 90;
+  if (card.val === 1 && (card.suit === 'oros' || card.suit === 'copas')) return 80;
+  if (card.val === 3) return 70;
+  const scale = { 12: 60, 11: 50, 10: 40, 7: 30, 6: 20, 5: 15, 4: 10, 2: 5 };
+  return scale[card.val] || 0;
+}
+
+function buildShuffledDeck() {
+  const deck = [];
+  for (const s of SUITS) {
+    for (const v of VALUES) {
+      deck.push({ val: v, suit: s.key, icon: s.icon, power: getCardPower({ val: v, suit: s.key }) });
+    }
+  }
+  for (let i = deck.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [deck[i], deck[j]] = [deck[j], deck[i]];
+  }
+  return deck;
+}
+
+// =========================================================
+// 4. ESTADO DE PARTIDA (SOLITARIO, ONLINE Y CHAT RÁPIDO)
+// =========================================================
+let gameMode = 'solo';
+let roomCode = null;
+let isHost = false;
+let roomRef = null;
+let state = null;
+let botTimer = null;
+let activeBubbles = {};
+let rewardedMatch = false;
+
+function showScreen(screenId) {
+  document.getElementById('lobby-screen').style.display = screenId === 'lobby' ? 'block' : 'none';
+  document.getElementById('waiting-screen').style.display = screenId === 'waiting' ? 'block' : 'none';
+  document.getElementById('game-screen').style.display = screenId === 'game' ? 'flex' : 'none';
+}
+
+function triggerChatBubble(playerId, text) {
+  activeBubbles[playerId] = { text, expiresAt: Date.now() + 3200 };
+  playTone(620, 0.07);
+  renderGame();
+  setTimeout(() => {
+    if (activeBubbles[playerId] && activeBubbles[playerId].expiresAt <= Date.now()) {
+      delete activeBubbles[playerId];
+      renderGame();
+    }
+  }, 3300);
+}
+
+function sendQuickChat(text) {
+  if (!state) return;
+  if (gameMode === 'online' && roomRef) {
+    roomRef.child('lastChat').set({
+      senderId: profile.id,
+      text: text,
+      ts: Date.now()
+    });
+  } else {
+    triggerChatBubble(profile.id, text);
+    const bots = state.players.filter(p => p.isBot);
+    if (bots.length > 0 && Math.random() < 0.65) {
+      const randomBot = bots[Math.floor(Math.random() * bots.length)];
+      const reply = BOT_CHATS[Math.floor(Math.random() * BOT_CHATS.length)];
+      setTimeout(() => triggerChatBubble(randomBot.id, reply), 900);
+    }
+  }
+}
+
+function startSoloGame() {
+  saveProfile();
+  gameMode = 'solo';
+  isHost = true;
+  activeBubbles = {};
+  rewardedMatch = false;
+  closeModal('modal-result');
+  const botCount = parseInt(document.getElementById('bot-count').value, 10);
+  const targetPoints = parseInt(document.getElementById('target-points').value, 10);
+
+  const players = [{
+    id: profile.id,
+    name: profile.name,
+    isBot: false,
+    score: 0,
+    bid: null,
+    tricks: 0,
+    hand: []
+  }];
+
+  for (let i = 0; i < botCount; i++) {
+    players.push({
+      id: 'bot_' + i,
+      name: BOT_NAMES[i],
+      isBot: true,
+      score: 0,
+      bid: null,
+      tricks: 0,
+      hand: []
+    });
+  }
+
+  state = {
+    status: 'playing',
+    targetPoints,
+    dealerIndex: 0,
+    turnIndex: 0,
+    phase: 'bidding',
+    players,
+    trick: [],
+    statusText: 'Repartiendo cartas...'
+  };
+
+  dealNewRound();
+  showScreen('game');
+}
+
+function createOnlineRoom() {
+  if (!firebaseReady) return alert("No se pudo conectar con Firebase.");
+  saveProfile();
+  gameMode = 'online';
+  isHost = true;
+  activeBubbles = {};
+  rewardedMatch = false;
+  closeModal('modal-result');
+  roomCode = Math.random().toString(36).substring(2, 6).toUpperCase();
+  const targetPoints = parseInt(document.getElementById('target-points').value, 10);
+
+  state = {
+    status: 'waiting',
+    targetPoints,
+    dealerIndex: 0,
+    turnIndex: 0,
+    phase: 'bidding',
+    players: [{
+      id: profile.id,
+      name: profile.name,
+      isBot: false,
+      score: 0,
+      bid: null,
+      tricks: 0,
+      hand: []
+    }],
+    trick: [],
+    statusText: 'Esperando jugadores...'
+  };
+
+  roomRef = db.ref('rooms/' + roomCode);
+  roomRef.set(state);
+  listenToRoom();
+  showScreen('waiting');
+}
+
+function joinOnlineRoom() {
+  if (!firebaseReady) return alert("No se pudo conectar con Firebase.");
+  saveProfile();
+  const code = document.getElementById('join-code-input').value.trim().toUpperCase();
+  if (code.length !== 4) return alert("Ingresá un código de 4 letras.");
+
+  roomRef = db.ref('rooms/' + code);
+  roomRef.once('value', snap => {
+    const data = snap.val();
+    if (!data) return alert("La sala no existe.");
+    if (data.status !== 'waiting') return alert("La partida ya comenzó.");
+    const players = data.players || [];
+    if (players.length >= 6) return alert("La sala está llena (máximo 6 jugadores).");
+
+    gameMode = 'online';
+    roomCode = code;
+    isHost = false;
+    activeBubbles = {};
+    rewardedMatch = false;
+    closeModal('modal-result');
+
+    if (!players.some(p => p.id === profile.id)) {
+      players.push({
+        id: profile.id,
+        name: profile.name,
+        isBot: false,
+        score: 0,
+        bid: null,
+        tricks: 0,
+        hand: []
+      });
+      roomRef.update({ players });
+    }
+    listenToRoom();
+    showScreen('waiting');
+  });
+}
+
+function addBotToOnlineRoom() {
+  if (!isHost || !state || state.players.length >= 6) return;
+  const botIdx = state.players.filter(p => p.isBot).length;
+  state.players.push({
+    id: 'bot_' + Date.now(),
+    name: BOT_NAMES[botIdx % BOT_NAMES.length],
+    isBot: true,
+    score: 0,
+    bid: null,
+    tricks: 0,
+    hand: []
+  });
+  syncState();
+}
+
+function hostStartOnlineGame() {
+  if (!isHost || !state) return;
+  if (state.players.length < 2) return alert("Se necesitan al menos 2 jugadores (podés agregar un bot).");
+  state.status = 'playing';
+  dealNewRound();
+}
+
+let lastProcessedChatTs = 0;
+
+function listenToRoom() {
+  roomRef.on('value', snap => {
+    const data = snap.val();
+    if (!data) return;
+
+    if (data.lastChat && data.lastChat.ts > lastProcessedChatTs) {
+      lastProcessedChatTs = data.lastChat.ts;
+      triggerChatBubble(data.lastChat.senderId, data.lastChat.text);
+    }
+
+    state = data;
+    state.players = state.players || [];
+    state.trick = state.trick || [];
+    state.players.forEach(p => { p.hand = p.hand || []; });
+
+    if (state.status === 'waiting') {
+      showScreen('waiting');
+      renderWaitingRoom();
+    } else {
+      showScreen('game');
+      renderGame();
+      if (isHost) checkBotTurn();
+    }
+  });
+}
+
+function leaveRoom() {
+  clearTimeout(botTimer);
+  activeBubbles = {};
+  rewardedMatch = false;
+  closeModal('modal-result');
+  if (roomRef) {
+    roomRef.off();
+    if (isHost) roomRef.remove();
+    roomRef = null;
+  }
+  state = null;
+  showScreen('lobby');
+}
+
+function closeResultAndMenu() {
+  closeModal('modal-result');
+  leaveRoom();
+}
+
+function syncState() {
+  if (gameMode === 'online' && roomRef) {
+    roomRef.update({
+      status: state.status,
+      targetPoints: state.targetPoints,
+      dealerIndex: state.dealerIndex,
+      turnIndex: state.turnIndex,
+      phase: state.phase,
+      players: state.players,
+      trick: state.trick,
+      statusText: state.statusText
+    });
+  } else {
+    renderGame();
+    checkBotTurn();
+  }
+}
+
+function renderWaitingRoom() {
+  document.getElementById('display-room-code').textContent = roomCode;
+  const list = document.getElementById('waiting-player-list');
+  list.innerHTML = state.players.map((p, i) => `
+    <li>
+      <span>${p.isBot ? '🤖' : '👤'} ${p.name}</span>
+      <span style="font-size:0.8rem; color:var(--gold);">${i === 0 ? 'Anfitrión' : (p.isBot ? 'Bot' : 'Listo')}</span>
+    </li>
+  `).join('');
+
+  document.getElementById('btn-add-room-bot').style.display = (isHost && state.players.length < 6) ? 'inline-block' : 'none';
+  document.getElementById('btn-start-online').style.display = isHost ? 'inline-block' : 'none';
+}
+
+// =========================================================
+// 5. MOTOR DE REGLAS DE EL WASHED
+// =========================================================
+function dealNewRound() {
+  const deck = buildShuffledDeck();
+  state.players.forEach(p => {
+    p.hand = deck.splice(0, 6).sort((a, b) => b.power - a.power);
+    p.bid = null;
+    p.tricks = 0;
+  });
+  state.trick = [];
+  state.phase = 'bidding';
+  state.turnIndex = (state.dealerIndex + 1) % state.players.length;
+  state.statusText = `Turno de cantar para ${state.players[state.turnIndex].name}`;
+  playTone(440, 0.12);
+  syncState();
+}
+
+function submitBid(playerId, amount) {
+  const pIndex = state.players.findIndex(p => p.id === playerId);
+  if (pIndex !== state.turnIndex || state.phase !== 'bidding') return;
+
+  state.players[pIndex].bid = amount;
+  playTone(520, 0.08);
+
+  const allBid = state.players.every(p => p.bid !== null && p.bid !== undefined);
+  if (allBid) {
+    state.phase = 'playing';
+    state.turnIndex = (state.dealerIndex + 1) % state.players.length;
+    state.statusText = `¡A jugar! Tira ${state.players[state.turnIndex].name}`;
+  } else {
+    state.turnIndex = (state.turnIndex + 1) % state.players.length;
+    state.statusText = `Turno de cantar para ${state.players[state.turnIndex].name}`;
+  }
+  syncState();
+}
+
+function playCard(playerId, cardIndex) {
+  const pIndex = state.players.findIndex(p => p.id === playerId);
+  if (pIndex !== state.turnIndex || state.phase !== 'playing') return;
+
+  const player = state.players[pIndex];
+  const card = player.hand.splice(cardIndex, 1)[0];
+  if (!card) return;
+
+  state.trick.push({ playerId: player.id, playerName: player.name, card });
+  playTone(330, 0.09);
+
+  if (state.trick.length === state.players.length) {
+    let winningPlay = state.trick[0];
+    for (let i = 1; i < state.trick.length; i++) {
+      if (state.trick[i].card.power > winningPlay.card.power) {
+        winningPlay = state.trick[i];
+      }
+    }
+    const winnerIdx = state.players.findIndex(p => p.id === winningPlay.playerId);
+    state.players[winnerIdx].tricks += 1;
+    state.statusText = `Baza ganada por ${winningPlay.playerName}`;
+    state.phase = 'trick_pause';
+    syncState();
+
+    if (isHost) {
+      setTimeout(() => {
+        state.trick = [];
+        if (state.players[0].hand.length === 0) {
+          scoreRound();
+        } else {
+          state.turnIndex = winnerIdx;
+          state.phase = 'playing';
+          state.statusText = `Tira ${state.players[state.turnIndex].name}`;
+          syncState();
+        }
+      }, 1500);
+    }
+  } else {
+    state.turnIndex = (state.turnIndex + 1) % state.players.length;
+    state.statusText = `Tira ${state.players[state.turnIndex].name}`;
+    syncState();
+  }
+}
+
+function scoreRound() {
+  state.players.forEach(p => {
+    const exact = p.tricks === p.bid;
+    p.score += p.tricks + (exact ? 5 : 0);
+  });
+
+  const maxScore = Math.max(...state.players.map(p => p.score));
+  if (maxScore >= state.targetPoints) {
+    state.phase = 'game_over';
+    const champion = [...state.players].sort((a, b) => b.score - a.score)[0];
+    state.statusText = `🏆 ¡${champion.name} ganó la partida con ${champion.score} puntos!`;
+    syncState();
+  } else {
+    state.phase = 'round_end';
+    state.statusText = `Fin de ronda. Repartiendo siguiente mano...`;
+    syncState();
+    if (isHost) {
+      setTimeout(() => {
+        state.dealerIndex = (state.dealerIndex + 1) % state.players.length;
+        dealNewRound();
+      }, 2400);
+    }
+  }
+}
+
+// =========================================================
+// 6. INTELIGENCIA DE BOTS (NIVEL TÁCTICO COMPETITIVO)
+// =========================================================
+function checkBotTurn() {
+  clearTimeout(botTimer);
+  if (!isHost || !state) return;
+  const currentPlayer = state.players[state.turnIndex];
+  if (!currentPlayer || !currentPlayer.isBot) return;
+
+  if (state.phase === 'bidding') {
+    botTimer = setTimeout(() => {
+      const numPlayers = state.players.length;
+      let expected = 0;
+
+      currentPlayer.hand.forEach(c => {
+        if (c.power >= 90) expected += 0.95;          // 1 de Espadas / 1 de Bastos
+        else if (c.power >= 80) expected += 0.80;     // 1 de Oros / Copas
+        else if (c.power >= 70) expected += (numPlayers <= 4 ? 0.65 : 0.45); // Los 3
+        else if (c.power >= 60) expected += (numPlayers <= 3 ? 0.40 : 0.20); // Los 12
+      });
+
+      const estimated = Math.min(6, Math.max(0, Math.round(expected)));
+      submitBid(currentPlayer.id, estimated);
+    }, 850);
+
+  } else if (state.phase === 'playing') {
+    botTimer = setTimeout(() => {
+      const hand = currentPlayer.hand; // Ordenada de mayor poder [0] a menor [length-1]
+      const needTricks = currentPlayer.tricks < currentPlayer.bid;
+      const trick = state.trick || [];
+      let chosenIdx = hand.length - 1;
+
+      if (trick.length === 0) {
+        // El bot abre la baza
+        if (needTricks) {
+          const tricksNeeded = currentPlayer.bid - currentPlayer.tricks;
+          // Si le faltan varias, tira fuerte; si solo 1, tira carta intermedia-alta para cuidar el ancho
+          chosenIdx = (tricksNeeded >= 2 || hand.length <= 2) ? 0 : Math.min(1, hand.length - 1);
+        } else {
+          // Ya cumplió: sale con la más chica para no ganar sin querer
+          chosenIdx = hand.length - 1;
+        }
+      } else {
+        // Ya hay cartas en la mesa
+        const highestOnTable = Math.max(...trick.map(t => t.card.power));
+        const isLastToPlay = trick.length === state.players.length - 1;
+
+        if (needTricks) {
+          // Buscar cartas que superen estrictamente la mesa (empate pierde porque tira después)
+          const winningIndices = [];
+          for (let i = 0; i < hand.length; i++) {
+            if (hand[i].power > highestOnTable) winningIndices.push(i);
+          }
+
+          if (winningIndices.length > 0) {
+            if (isLastToPlay) {
+              // Cierra la mano: gana gastando la carta MÁS CHICA posible
+              chosenIdx = winningIndices[winningIndices.length - 1];
+            } else {
+              // Faltan rivales atrás: usa una ganadora sólida sin quemar el 1 de Espadas si otra alcanza
+              chosenIdx = winningIndices.length > 1 ? winningIndices[1] : winningIndices[0];
+            }
+          } else {
+            // No puede superar la mesa: se descarta de su carta MÁS CHICA
+            chosenIdx = hand.length - 1;
+          }
+        } else {
+          // Ya cumplió su pedido: quiere perder limpiándose de cartas altas peligrosas
+          const losingIndices = [];
+          for (let i = 0; i < hand.length; i++) {
+            if (hand[i].power <= highestOnTable) losingIndices.push(i);
+          }
+
+          if (losingIndices.length > 0) {
+            // Tira la carta MÁS ALTA que igual pierde (ej. 12 o 3 debajo de un 1)
+            chosenIdx = losingIndices[0];
+          } else {
+            // Todas sus cartas ganan: sacrifica la más chica de las que tiene
+            chosenIdx = hand.length - 1;
+          }
+        }
+      }
+
+      playCard(currentPlayer.id, chosenIdx);
+    }, 950);
+  }
+}
+
+// =========================================================
+// 7. RENDERIZADO DE LA MESA Y CARTEL DE RESULTADO
+// =========================================================
+function getBubbleHtml(playerId) {
+  const b = activeBubbles[playerId];
+  if (!b || b.expiresAt <= Date.now()) return '';
+  return `<div class="chat-bubble">${b.text}</div>`;
+}
+
+function showEndResultBanner(won, champion, myScore) {
+  const box = document.getElementById('result-box');
+  const emoji = document.getElementById('result-emoji');
+  const title = document.getElementById('result-title');
+  const sub = document.getElementById('result-sub');
+  const rewards = document.getElementById('result-rewards');
+
+  if (won) {
+    const ptsEarned = gameMode === 'online' ? 45 : 20;
+    const coinsEarned = gameMode === 'online' ? 50 : 25;
+    box.className = 'result-modal-box win-style';
+    emoji.textContent = '🏆';
+    title.textContent = '¡GANASTE!';
+    sub.textContent = `¡Impecable partida! Llegaste a ${myScore} puntos y te quedaste con la mesa.`;
+    rewards.innerHTML = `+${ptsEarned} pts de Liga &nbsp;|&nbsp; +${coinsEarned} 🪙 WashCoins`;
+    playTone(523, 0.12);
+    setTimeout(() => playTone(659, 0.12), 130);
+    setTimeout(() => playTone(784, 0.30), 260);
+  } else {
+    box.className = 'result-modal-box lose-style';
+    emoji.textContent = '🧼';
+    title.textContent = 'ESTÁS WASHED';
+    sub.textContent = `Ganó ${champion.name} con ${champion.score} puntos (vos terminaste con ${myScore} pts).`;
+    rewards.innerHTML = `0 pts de Liga &nbsp;|&nbsp; ¡Pedí revancha!`;
+    playTone(300, 0.18);
+    setTimeout(() => playTone(220, 0.35), 190);
+  }
+
+  openModal('modal-result');
+}
+
+function renderGame() {
+  if (!state) return;
+  document.getElementById('game-status').textContent = state.statusText;
+
+  const myIndex = state.players.findIndex(p => p.id === profile.id);
+  const me = state.players[myIndex] || state.players[0];
+  const isMyTurn = state.players[state.turnIndex]?.id === me.id;
+
+  const opponents = state.players.filter(p => p.id !== me.id);
+  const oppRow = document.getElementById('opponents-row');
+  oppRow.innerHTML = opponents.map(opp => {
+    const active = state.players[state.turnIndex]?.id === opp.id && (state.phase === 'bidding' || state.phase === 'playing');
+    return `
+      <div class="seat-box ${active ? 'active-turn' : ''}">
+        ${getBubbleHtml(opp.id)}
+        <div class="seat-name">${opp.isBot ? '🤖' : '👤'} ${opp.name}</div>
+        <div class="seat-stats">Pts: <strong>${opp.score}</strong>/${state.targetPoints} | Pidió: <strong>${opp.bid ?? '-'}</strong> | Ganó: <strong>${opp.tricks}</strong></div>
+      </div>`;
+  }).join('');
+
+  const trickArea = document.getElementById('trick-area');
+  trickArea.innerHTML = (state.trick || []).map(play => `
+    <div class="played-slot">
+      <div class="card palo-${play.card.suit}">
+        <div class="top-val">${play.card.val}</div>
+        <div class="suit-icon">${play.card.icon}</div>
+        <div class="bot-val">${play.card.val}</div>
+      </div>
+      <span>${play.playerName}</span>
+    </div>`).join('');
+
+  const myInfoBar = document.getElementById('my-info-bar');
+  myInfoBar.className = `seat-box ${isMyTurn ? 'active-turn' : ''}`;
+  myInfoBar.innerHTML = `
+    ${getBubbleHtml(me.id)}
+    <div class="seat-name">⭐ ${me.name} (Vos)</div>
+    <div class="seat-stats">Puntos: <strong>${me.score}</strong>/${state.targetPoints} | Pediste: <strong>${me.bid ?? '-'}</strong> | Ganaste: <strong>${me.tricks}</strong></div>`;
+
+  const bidBar = document.getElementById('bid-bar');
+  if (state.phase === 'bidding' && isMyTurn) {
+    bidBar.style.display = 'flex';
+    bidBar.innerHTML = `<span style="align-self:center; margin-right:6px; font-weight:bold;">¿Cuántas ganás?</span>` +
+      [0, 1, 2, 3, 4, 5, 6].map(n => `<button class="btn-gold" onclick="submitBid('${me.id}', ${n})">${n}</button>`).join('');
+  } else if (state.phase === 'game_over') {
+    bidBar.style.display = 'flex';
+    const sorted = [...state.players].sort((a, b) => b.score - a.score);
+    const champion = sorted[0];
+    const won = champion.id === me.id;
+
+    if (!rewardedMatch) {
+      rewardedMatch = true;
+      if (won) {
+        const ptsEarned = gameMode === 'online' ? 45 : 20;
+        const coinsEarned = gameMode === 'online' ? 50 : 25;
+        profile.rankPoints += ptsEarned;
+        profile.coins += coinsEarned;
+        saveProfile();
+      }
+      showEndResultBanner(won, champion, me.score);
+    }
+
+    bidBar.innerHTML = `
+      <span style="align-self:center; font-weight:bold; color:${won ? '#2ecc71' : '#e74c3c'};">
+        ${won ? '🏆 ¡GANASTE!' : '🧼 ESTÁS WASHED'}
+      </span>
+      <button class="btn-primary" onclick="resetAfterMatch()">🔄 Volver al Menú</button>`;
+  } else {
+    bidBar.style.display = 'none';
+    if (state.phase === 'bidding') rewardedMatch = false;
+  }
+
+  const myHand = document.getElementById('my-hand');
+  const canPlayCard = state.phase === 'playing' && isMyTurn;
+  myHand.innerHTML = (me.hand || []).map((c, idx) => `
+    <div class="card palo-${c.suit} ${canPlayCard ? 'playable' : ''}" onclick="${canPlayCard ? `playCard('${me.id}', ${idx})` : ''}">
+      <div class="top-val">${c.val}</div>
+      <div class="suit-icon">${c.icon}</div>
+      <div class="bot-val">${c.val}</div>
+    </div>`).join('');
+}
+
+function resetAfterMatch() {
+  rewardedMatch = false;
+  leaveRoom();
+}
+
+// =========================================================
+// 8. MODALES Y LEADERBOARD GLOBAL
+// =========================================================
+function openModal(id) {
+  document.getElementById(id).style.display = 'flex';
+  if (id === 'modal-ranking') loadLeaderboard();
+}
+function closeModal(id) {
+  document.getElementById(id).style.display = 'none';
+}
+
+function loadLeaderboard() {
+  const tbody = document.getElementById('leaderboard-body');
+  if (!firebaseReady) {
+    const l = getLeagueInfo(profile.rankPoints);
+    tbody.innerHTML = `<tr><td>1</td><td>${profile.name} (Vos)</td><td class="${l.cls}">${l.label}</td><td>${profile.rankPoints}</td></tr>`;
+    return;
+  }
+  db.ref('leaderboard').orderByChild('rankPoints').limitToLast(10).once('value', snap => {
+    const rows = [];
+    snap.forEach(child => { rows.push(child.val()); });
+    rows.sort((a, b) => b.rankPoints - a.rankPoints);
+    tbody.innerHTML = rows.map((r, i) => {
+      const l = getLeagueInfo(r.rankPoints || 0);
+      return `<tr><td>${i + 1}</td><td>${r.name}</td><td class="${l.cls}">${l.label}</td><td>${r.rankPoints}</td></tr>`;
+    }).join('') || '<tr><td colspan="4">Todavía no hay jugadores registrados.</td></tr>';
+  });
+}
+</script>
+</body>
+</html>
